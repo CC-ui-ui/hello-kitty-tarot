@@ -10,6 +10,7 @@ Set-Location $Root
 function Find-Git {
     $candidates = @(
         "git",
+        "$env:USERPROFILE\.workbuddy\vendor\PortableGit\cmd\git.exe",
         "$env:ProgramFiles\Git\cmd\git.exe",
         "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe",
         "$env:LOCALAPPDATA\Programs\MinGit\cmd\git.exe",
