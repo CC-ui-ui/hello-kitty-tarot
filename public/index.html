@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Hello Kitty 塔罗占卜 — 探索命运的奥秘，聆听星辰的指引">
+  <title>Hello Kitty 塔罗占卜</title>
+  <link rel="preload" href="images/cards/card_back.webp" as="image">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dark-mode.css">
+</head>
+<body>
+  <div id="app">
+    <!-- P01 欢迎页 -->
+    <section id="page-welcome" class="page active" data-page="welcome">
+      <div class="stars-bg" aria-hidden="true"></div>
+      <div class="page-content welcome-content">
+        <div class="welcome-visual">
+          <img src="images/cards/card_back.webp" alt="" class="welcome-card-deco" width="160" height="275">
+        </div>
+        <h1 class="brand-title">Hello Kitty 塔罗占卜</h1>
+        <p class="brand-subtitle">探索命运的奥秘，聆听星辰的指引</p>
+        <p class="welcome-quote">✨ 每一张牌，都是宇宙给你的温柔低语</p>
+        <p class="welcome-ai-status" id="welcome-ai-status"></p>
+        <button class="btn btn-primary btn-breathe" id="btn-start">✨ 开始占卜</button>
+        <button class="btn btn-link" id="btn-welcome-ai">🔗 连接豆包 AI</button>
+      </div>
+    </section>
+
+    <!-- P02 主菜单 -->
+    <section id="page-menu" class="page" data-page="menu">
+      <header class="page-header">
+        <button class="btn-back" data-nav="welcome" aria-label="返回">←</button>
+        <h2 class="page-title">选择占卜方式</h2>
+      </header>
+      <div class="page-content">
+        <button class="menu-card" data-mode="divination">
+          <span class="menu-card-icon">🃏</span>
+          <div class="menu-card-text">
+            <h3>我要占卜</h3>
+            <p>输入问题 → 选牌阵 → 抽牌 → AI 解析</p>
+          </div>
+        </button>
+        <button class="menu-card" data-mode="daily">
+          <span class="menu-card-icon">🌟</span>
+          <div class="menu-card-text">
+            <h3>今日运势</h3>
+            <p>直接抽 3 张牌，看看今天的能量</p>
+          </div>
+        </button>
+        <button class="menu-card menu-card-secondary" data-nav="history">
+          <span class="menu-card-icon">📜</span>
+          <div class="menu-card-text">
+            <h3>占卜历史</h3>
+            <p>查看过往的占卜记录</p>
+          </div>
+        </button>
+        <button class="menu-card menu-card-secondary" id="btn-menu-ai">
+          <span class="menu-card-icon">🤖</span>
+          <div class="menu-card-text">
+            <h3>豆包 AI 设置 <span class="ai-status-dot" id="menu-ai-dot"></span></h3>
+            <p>连接你自己的 API，获得 AI 深度解读</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- P03 问题输入 -->
+    <section id="page-question" class="page" data-page="question">
+      <header class="page-header">
+        <button class="btn-back" data-nav="menu" aria-label="返回">←</button>
+        <h2 class="page-title">说出你的疑问</h2>
+      </header>
+      <div class="page-content">
+        <textarea id="question-input" class="input-textarea" placeholder="例如：我最近的工作发展会如何？" maxlength="200" rows="4"></textarea>
+        <p class="char-count" id="char-count"></p>
+        <div class="example-section">
+          <p class="example-title">你可以这样问：</p>
+          <div class="example-tags" id="example-tags"></div>
+        </div>
+        <button class="btn btn-primary" id="btn-to-spread" disabled>下一步：选择牌阵</button>
+        <button class="btn btn-link" id="btn-skip-single">跳过，直接抽一张牌</button>
+      </div>
+    </section>
+
+    <!-- P04 牌阵选择 -->
+    <section id="page-spread" class="page" data-page="spread">
+      <header class="page-header">
+        <button class="btn-back" data-nav="question" aria-label="返回">←</button>
+        <h2 class="page-title">选择牌阵</h2>
+      </header>
+      <div class="page-content">
+        <p class="page-desc">不同的牌阵，揭示不同的维度</p>
+        <div class="spread-list" id="spread-list"></div>
+      </div>
+    </section>
+
+    <!-- P05 抽牌页 -->
+    <section id="page-draw" class="page" data-page="draw">
+      <header class="page-header">
+        <button class="btn-back" id="btn-draw-back" aria-label="返回">←</button>
+        <h2 class="page-title" id="draw-title">抽取塔罗牌</h2>
+      </header>
+      <div class="page-content draw-content">
+        <div class="dot-progress" id="dot-progress"></div>
+        <div class="deck-area" id="deck-area">
+          <div class="fan-hint" id="fan-hint">
+            <span class="fan-hint-arrow" aria-hidden="true">↕</span>
+            <span class="fan-hint-text">滑动浏览全部卡牌</span>
+            <span class="fan-hint-count">1 / 78</span>
+          </div>
+          <div class="fan-deck" id="fan-deck"></div>
+        </div>
+        <div class="drawn-slots" id="drawn-slots"></div>
+        <button class="btn btn-primary btn-analyze hidden" id="btn-analyze">🔮 开始解析</button>
+      </div>
+    </section>
+
+    <!-- P06 AI 解析 -->
+    <section id="page-result" class="page" data-page="result">
+      <header class="page-header">
+        <button class="btn-back" data-nav="menu" aria-label="返回首页">←</button>
+        <h2 class="page-title">✨ 塔罗启示</h2>
+      </header>
+      <div class="page-content result-content" id="result-content">
+        <div class="result-cards" id="result-cards"></div>
+        <div class="result-analysis card-panel" id="result-analysis">
+          <div class="loading-overlay" id="analysis-loading">
+            <div class="magic-circle"></div>
+            <p>正在解读星象...</p>
+          </div>
+          <div class="analysis-text hidden" id="analysis-text"></div>
+        </div>
+        <div class="blessing-card hidden" id="blessing-card">
+          <span class="blessing-icon">🎁</span>
+          <h3>专属赠言</h3>
+          <p id="blessing-text"></p>
+        </div>
+        <div class="result-actions hidden" id="result-actions">
+          <button class="btn btn-secondary" id="btn-save-image">保存为图片</button>
+          <button class="btn btn-secondary" data-nav="welcome">返回首页</button>
+          <button class="btn btn-primary" data-nav="menu">再次占卜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- P08 豆包 AI 设置 -->
+    <section id="page-settings" class="page" data-page="settings">
+      <header class="page-header">
+        <button class="btn-back" id="btn-settings-back" aria-label="返回">←</button>
+        <h2 class="page-title">豆包 AI 设置</h2>
+      </header>
+      <div class="page-content">
+        <div class="ai-status-badge disconnected" id="ai-status-badge">未连接豆包 AI</div>
+
+        <div class="settings-info card-panel">
+          <p>🔒 你的 API Key 仅保存在本机浏览器，不会上传到任何服务器。</p>
+          <p>未连接时将使用内置牌义库解读，连接后可获得豆包 AI 深度解析。</p>
+          <a class="settings-link" href="https://console.volcengine.com/ark/region:ark+cn-beijing/openManagement" target="_blank" rel="noopener">前往火山方舟控制台获取 API Key →</a>
+        </div>
+
+        <form id="ai-settings-form" class="ai-settings-form">
+          <label class="field-label" for="ai-api-key">API Key <span class="required">*</span></label>
+          <input type="password" id="ai-api-key" class="input-field" placeholder="ARK_API_KEY" autocomplete="off">
+
+          <label class="field-label" for="ai-model-id">推理接入点 ID <span class="required">*</span></label>
+          <input type="text" id="ai-model-id" class="input-field" placeholder="ep-20241114133215-xxxxx" autocomplete="off">
+          <p class="field-hint">在火山方舟「在线推理」中创建接入点后复制，格式如 ep-xxxxxxxx</p>
+
+          <label class="field-label" for="ai-endpoint">API 地址</label>
+          <input type="url" id="ai-endpoint" class="input-field" placeholder="直连或 Cloudflare Worker URL" value="https://ark.cn-beijing.volces.com/api/v3/chat/completions">
+          <p class="field-hint">推荐填入 Cloudflare Worker 代理 URL，Key 可仅存 Worker 端。见 worker/README.md</p>
+
+          <div class="settings-actions">
+            <button type="button" class="btn btn-secondary" id="btn-ai-test">测试连接</button>
+            <button type="submit" class="btn btn-primary" id="btn-ai-save">保存配置</button>
+          </div>
+          <button type="button" class="btn btn-link" id="btn-ai-clear">清除配置</button>
+        </form>
+
+        <pre class="ai-test-result" id="ai-test-result"></pre>
+
+        <button class="btn btn-primary hidden" id="btn-ai-setup-done">完成，开始占卜</button>
+        <button class="btn btn-link hidden" id="btn-ai-setup-later">稍后再说，使用内置解读</button>
+      </div>
+    </section>
+
+    <!-- P07 历史记录 -->
+    <section id="page-history" class="page" data-page="history">
+      <header class="page-header">
+        <button class="btn-back" data-nav="menu" aria-label="返回">←</button>
+        <h2 class="page-title">占卜历史</h2>
+      </header>
+      <div class="page-content">
+        <div class="history-list" id="history-list"></div>
+        <button class="btn btn-secondary hidden" id="btn-clear-history">清除全部记录</button>
+      </div>
+    </section>
+
+    <!-- 首次进入：连接豆包提示 -->
+    <div class="modal hidden" id="ai-prompt-modal" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" id="ai-prompt-backdrop"></div>
+      <div class="modal-content ai-prompt-content">
+        <span class="ai-prompt-icon">🤖</span>
+        <h3>连接豆包 AI</h3>
+        <p>绑定你自己的豆包 API，即可获得约 300 字的 AI 深度塔罗解读。</p>
+        <p class="ai-prompt-sub">不连接也可以使用，系统会提供内置牌义解读。</p>
+        <div class="ai-prompt-actions">
+          <button class="btn btn-primary" id="ai-prompt-connect">立即连接</button>
+          <button class="btn btn-secondary" id="ai-prompt-skip">稍后再说</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 卡牌放大 Modal -->
+    <div class="modal hidden" id="card-modal" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" id="modal-backdrop"></div>
+      <div class="modal-content">
+        <img id="modal-card-img" src="" alt="">
+        <p id="modal-card-name"></p>
+        <button class="btn btn-secondary" id="modal-close">关闭</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast hidden" id="toast"></div>
+
+    <!-- 暗黑模式切换 -->
+    <button class="theme-toggle" id="theme-toggle" aria-label="切换主题">🌙</button>
+    <button class="settings-toggle" id="settings-toggle" aria-label="豆包 AI 设置">🤖</button>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/fan-deck.js?v=4"></script>
+  <script src="js/tarot-data.js"></script>
+  <script src="js/spreads.js"></script>
+  <script src="js/storage.js?v=5"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/animations.js?v=2"></script>
+  <script src="js/ai-service.js?v=5"></script>
+  <script src="js/ai-settings.js?v=5"></script>
+  <script src="js/image-export.js"></script>
+  <script src="js/app.js?v=6"></script>
+</body>
+</html>

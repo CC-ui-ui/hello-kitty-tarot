@@ -1,0 +1,73 @@
+/* Dark mode overrides */
+
+[data-theme="dark"] {
+  --color-bg: #1A1A2E;
+  --color-bg-gradient: linear-gradient(180deg, #1A1A2E 0%, #16213E 50%, #1A1A2E 100%);
+  --color-card: rgba(255, 255, 255, 0.06);
+  --color-primary: #E8A0BF;
+  --color-primary-light: rgba(232, 160, 191, 0.3);
+  --color-primary-dark: #E8A0BF;
+  --color-primary-gradient: linear-gradient(135deg, #E8A0BF, #C77DA0);
+  --color-text: #E8E0D8;
+  --color-text-muted: #8A8A9A;
+  --color-border: rgba(232, 160, 191, 0.2);
+  --color-shadow: rgba(232, 160, 191, 0.25);
+}
+
+[data-theme="dark"] .page-header {
+  background: rgba(26, 26, 46, 0.9);
+}
+
+[data-theme="dark"] .stars-bg {
+  opacity: 0.4;
+}
+
+[data-theme="dark"] .input-textarea {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text);
+}
+
+[data-theme="dark"] .menu-card,
+[data-theme="dark"] .spread-card,
+[data-theme="dark"] .history-item,
+[data-theme="dark"] .card-panel {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .example-tag {
+  background: rgba(232, 160, 191, 0.12);
+}
+
+[data-theme="dark"] .blessing-card {
+  background: linear-gradient(135deg, rgba(232,160,191,0.1), rgba(212,165,116,0.08));
+}
+
+[data-theme="dark"] .modal-content {
+  background: #2A2A4A;
+}
+
+[data-theme="dark"] .deck-area {
+  background: linear-gradient(135deg, rgba(26,26,46,0.8) 0%, rgba(40,35,60,0.5) 100%);
+}
+
+[data-theme="dark"] .slot-placeholder {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(232, 160, 191, 0.25);
+}
+
+[data-theme="dark"] .theme-toggle {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .settings-toggle {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .input-field {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text);
+}
+
+[data-theme="dark"] .welcome-ai-status.disconnected {
+  background: rgba(255, 255, 255, 0.06);
+}

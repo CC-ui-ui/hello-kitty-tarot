@@ -1,0 +1,15 @@
+# Git 忽略（tarot-kitty 独立仓库）
+
+.env
+.env.*
+!.env.example
+node_modules/
+.wrangler/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+images/cards_source/
+images/cards_png/
+images/cards/
+images/cards_report.json
