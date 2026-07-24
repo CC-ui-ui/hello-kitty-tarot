@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Generate js/tarot-data.js from cards_manifest.json + built-in meanings."""
+"""Generate public/js/tarot-data.js from cards_manifest.json + tarot_meanings_manual.md."""
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = Path(__file__).resolve().parent / "cards_manifest.json"
+MANUAL = Path(__file__).resolve().parent / "tarot_meanings_manual.md"
 OUTPUT = ROOT / "public" / "js" / "tarot-data.js"
 
 ELEMENTS = {
@@ -16,82 +18,162 @@ ELEMENTS = {
     "pentacles": "earth",
 }
 
-# id -> (upright_kw, reversed_kw, upright_meaning, reversed_meaning)
-MEANINGS = {
-    "major_00": (["新开始", "自由", "冒险", "纯真"], ["鲁莽", "冒失", "逃避"], "愚人象征全新的旅程与无限可能，鼓励你以开放的心态迈出第一步，相信直觉的指引。", "逆位愚人提醒勿因冲动而忽视风险，需要在自由与责任之间找到平衡。"),
-    "major_01": (["创造力", "意志", "技能", "行动"], ["欺骗", "才能浪费", "犹豫"], "魔术师代表你拥有实现目标的一切资源与能力，现在是将想法付诸行动的最佳时机。", "逆位魔术师暗示才能未被善用，或存在自我欺骗，需重新审视真实意图。"),
-    "major_02": (["直觉", "神秘", "内在智慧", "潜意识"], ["秘密", "压抑直觉", "混乱"], "女祭司邀请你倾听内在声音，在安静中感受潜意识的指引，答案已在心中。", "逆位女祭司表示与直觉失联，或被隐藏的信息所困扰，需要更多内省。"),
-    "major_03": (["丰饶", "滋养", "创造", "自然"], ["依赖", "创造力受阻", "过度保护"], "皇后象征丰盛与关爱，代表创造力蓬勃、关系和谐，是享受生命美好的时期。", "逆位皇后提醒勿过度依赖他人，或创造力被压抑，需找回自我滋养的力量。"),
-    "major_04": (["权威", "结构", "稳定", "领导"], ["专制", "僵化", "控制欲"], "皇帝代表秩序与掌控，鼓励以理性和纪律建立稳固的基础，承担领导责任。", "逆位皇帝暗示过度控制或权威滥用，需要在规则与灵活之间取得平衡。"),
-    "major_05": (["传统", "信仰", "指导", "学习"], ["反叛", "打破常规", "误导"], "教皇象征精神指引与传统智慧，适合寻求导师建议或遵循既定路径。", "逆位教皇表示质疑权威或打破旧有框架，需要找到属于自己的信念。"),
-    "major_06": (["爱情", "选择", "和谐", "结合"], ["失衡", "错误选择", "分离"], "恋人代表重要的情感连接与人生抉择，跟随内心做出符合价值观的选择。", "逆位恋人暗示关系失衡或面临艰难抉择，需诚实面对真实感受。"),
-    "major_07": (["胜利", "意志", "前进", "掌控"], ["失控", "方向迷失", "侵略"], "战车象征以坚定意志克服障碍，朝着目标全速前进，胜利在望。", "逆位战车提醒方向可能偏离，或内在冲突阻碍前进，需重新校准。"),
-    "major_08": (["勇气", "耐心", "内在力量", "慈悲"], ["自我怀疑", "软弱", "恐惧"], "力量牌代表以柔克刚的内在勇气，用耐心与自信驯服内心的野兽。", "逆位力量暗示自我怀疑或情绪失控，需要重新找回内在的力量感。"),
-    "major_09": (["内省", "独处", "智慧", "指引"], ["孤立", "逃避", "迷失"], "隐士邀请你暂时退隐，在独处中寻找内在光明与智慧答案。", "逆位隐士表示过度孤立或拒绝他人帮助，需要在独处与连接间平衡。"),
-    "major_10": (["命运", "转折", "循环", "机遇"], ["厄运", "抗拒变化", "失控"], "命运之轮转动，变化即将到来，顺应时势把握机遇。", "逆位命运之轮暗示抗拒变化或遭遇不顺，提醒接受生命周期的起伏。"),
-    "major_11": (["公正", "真相", "因果", "平衡"], ["不公", "逃避责任", "偏见"], "正义要求诚实面对，以公正态度处理事务，因果终将显现。", "逆位正义表示不公或逃避责任，需要正视真相并承担后果。"),
-    "major_12": (["牺牲", "等待", "新视角", "放下"], ["拖延", "无谓牺牲", "停滞"], "倒吊人象征以不同角度看待问题，暂时的等待与放下将带来顿悟。", "逆位倒吊人暗示无意义的拖延或拒绝改变视角，需主动行动。"),
-    "major_13": (["结束", "转变", "重生", "释放"], ["抗拒改变", "停滞", "恐惧"], "死神代表旧事物的终结与新生的开始，拥抱转变才能重生。", "逆位死神表示抗拒必要的改变，停留在不再服务的旧模式中。"),
-    "major_14": (["平衡", "调和", "耐心", "适度"], ["失衡", "过度", "缺乏耐心"], "节制鼓励找到生活中的平衡点，以耐心与适度调和不同力量。", "逆位节制暗示生活失衡或急于求成，需要放慢脚步重新调和。"),
-    "major_15": (["束缚", "欲望", "阴影", "执念"], ["释放", "觉醒", "打破枷锁"], "恶魔揭示被欲望或恐惧束缚的状态，意识到枷锁往往是自己制造的。", "逆位恶魔代表打破束缚、觉醒自由，正在从执念中解脱。"),
-    "major_16": (["突变", "觉醒", "破坏", "真相"], ["避免灾难", "恐惧改变", "延迟"], "塔象征旧结构的崩塌，虽过程震撼但为重建更真实的基础。", "逆位塔表示正在避免必要的改变，或灾难被延迟但问题仍在。"),
-    "major_17": (["希望", "灵感", "疗愈", "信心"], ["失望", "缺乏信心", "断联"], "星星带来希望与疗愈的能量，在黑暗中仍能看到指引的光。", "逆位星星暗示信心动摇或灵感枯竭，需要重新连接希望之源。"),
-    "major_18": (["直觉", "梦境", "潜意识", "迷惑"], ["恐惧释放", "真相浮现", "清晰"], "月亮代表潜意识与未知，事情并非表面所见，需信任直觉穿越迷雾。", "逆位月亮表示恐惧逐渐消散，真相开始浮现，迷惑正在解除。"),
-    "major_19": (["成功", "喜悦", "活力", "光明"], ["暂时阴霾", "过度乐观", "延迟"], "太阳象征纯粹的成功与喜悦，一切清晰明朗，生命力充沛。", "逆位太阳表示暂时的阴霾或成功延迟，但光明终将到来。"),
-    "major_20": (["觉醒", "召唤", "重生", "评判"], ["自我怀疑", "拒绝召唤", "停滞"], "审判代表灵魂的觉醒与召唤，是时候回应更高使命，获得新生。", "逆位审判暗示拒绝内在召唤或自我评判过重，需放下过去。"),
-    "major_21": (["完成", "成就", "整合", "圆满"], ["未完成", "延迟", "缺乏收尾"], "世界象征一个周期的圆满达成，你已整合所有经验，准备进入新阶段。", "逆位世界表示目标尚未完成或缺少最后一步，需要坚持到终点。"),
+SUIT_TO_TYPE = {
+    "权杖": "wands",
+    "圣杯": "cups",
+    "宝剑": "swords",
+    "星币": "pentacles",
 }
 
-# Minor arcana number meanings by suit theme
-SUIT_THEMES = {
-    "wands": ("行动", "火"),
-    "cups": ("情感", "水"),
-    "swords": ("思想", "风"),
-    "pentacles": ("物质", "土"),
-}
-
-NUMBER_MEANINGS = {
-    1: (["新开始", "潜力", "灵感"], ["延迟", "错失机会"], "王牌代表该领域的全新能量注入，充满潜力与可能性。", "逆位王牌暗示新开始受阻或能量未释放。"),
-    2: (["选择", "平衡", "合作"], ["失衡", "犹豫"], "二号牌关乎选择与平衡，需要在两种力量间做出决定。", "逆位表示决策困难或关系失衡。"),
-    3: (["成长", "表达", "初步成果"], ["延迟", "缺乏合作"], "三号牌象征初步成果的显现，创造力开始开花结果。", "逆位暗示进展延迟或团队不合。"),
-    4: (["稳定", "基础", "休息"], ["停滞", "不安"], "四号牌代表稳定与巩固，是建立基础或享受成果的时刻。", "逆位表示基础不稳或无法放松。"),
-    5: (["冲突", "挑战", "变化"], ["和解", "结束冲突"], "五号牌带来挑战与冲突，但也是成长与突破的契机。", "逆位暗示冲突缓解或内心挣扎结束。"),
-    6: (["和谐", "进展", "回报"], ["自私", "延迟"], "六号牌象征和谐与进展，努力开始获得回报与认可。", "逆位表示回报延迟或缺乏感恩之心。"),
-    7: (["坚持", "评估", "挑战"], ["放弃", "缺乏信心"], "七号牌考验你的毅力与信念，需要坚持立场面对挑战。", "逆位暗示信心不足或准备放弃。"),
-    8: (["行动", "速度", "进展"], ["延迟", "急躁"], "八号牌代表快速行动与进展，能量正在加速流动。", "逆位表示进展受阻或过于急躁。"),
-    9: (["坚持", "接近完成", "韧性"], ["疲惫", "放弃"], "九号牌象征接近终点，虽疲惫但胜利在望，需最后坚持。", "逆位暗示精疲力竭或不愿完成。"),
-    10: (["完成", "负担", "结局"], ["释放", "减轻"], "十号牌代表一个周期的完成，也可能伴随过重的负担。", "逆位表示负担减轻或不愿面对结局。"),
-    11: (["探索", "消息", "学习"], ["不成熟", "拖延"], "侍从代表该领域的新探索与学习，充满好奇与热情。", "逆位暗示缺乏方向或消息延迟。"),
-    12: (["行动", "冒险", "冲动"], ["鲁莽", "延迟"], "骑士象征该领域的行动力，快速推进但可能缺乏耐心。", "逆位表示行动受阻或过于鲁莽。"),
-    13: (["成熟", "独立", "自信"], ["依赖", "不安全感"], "皇后代表该领域的成熟与滋养，以自信与温暖影响他人。", "逆位暗示缺乏自信或过度依赖。"),
-    14: (["权威", "掌控", "成就"], ["专制", "缺乏远见"], "国王象征该领域的权威与成就，以经验与远见领导。", "逆位表示滥用权威或缺乏方向。"),
+COURT_NUMBERS = {
+    "侍从": 11,
+    "Page": 11,
+    "骑士": 12,
+    "Knight": 12,
+    "王后": 13,
+    "Queen": 13,
+    "国王": 14,
+    "King": 14,
 }
 
 
-def build_minor_meanings(suit: str, number: int):
-    theme, _ = SUIT_THEMES[suit]
-    kw_u, kw_r, m_u, m_r = NUMBER_MEANINGS[number]
-    suit_cn = {"wands": "权杖", "cups": "圣杯", "swords": "宝剑", "pentacles": "星币"}[suit]
-    return (
-        [f"{theme}·{k}" for k in kw_u[:3]] + kw_u[:1],
-        [f"{theme}·{k}" for k in kw_r[:2]] + kw_r[:1],
-        f"{suit_cn}牌{('王牌' if number == 1 else str(number))}：{m_u}在{theme}领域尤为显著。",
-        f"逆位{suit_cn}牌：{m_r}在{theme}方面需要特别注意。",
-    )
+def split_keywords(text: str) -> list[str]:
+    parts = re.split(r"[、,，/]", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def build_meaning(name_cn: str, orientation: str, keyword_str: str, card_id: str) -> str:
+    kws = split_keywords(keyword_str)
+    lead = f"{name_cn}{orientation}：{keyword_str}。"
+    idx = sum(ord(c) for c in card_id + orientation) % 3
+    if orientation == "正位":
+        tails = [
+            f"能量顺畅显化，{kws[0] if kws else '核心主题'}成为理解此牌的关键。",
+            f"宜围绕{'、'.join(kws[:2]) if len(kws) >= 2 else (kws[0] if kws else '当下课题')}展开思考与行动。",
+            f"牌面鼓励信任{'与'.join(kws[:2]) if len(kws) >= 2 else (kws[0] if kws else '直觉')}带来的指引。",
+        ]
+    else:
+        tails = [
+            f"能量受阻或延迟，需留意{kws[0] if kws else '潜在阻碍'}方面的过度或不足。",
+            f"可能表现为{'、'.join(kws[:2]) if len(kws) >= 2 else (kws[0] if kws else '内在冲突')}，宜先内省再行动。",
+            f"逆位并非凶兆，而是提醒在{kws[0] if kws else '相关议题'}上需要调整节奏与期待。",
+        ]
+    return lead + tails[idx]
+
+
+def parse_minor_number(rest: str) -> int:
+    rest = rest.strip()
+    if rest in ("Ace", "王牌"):
+        return 1
+    if rest.isdigit():
+        return int(rest)
+    for key, num in COURT_NUMBERS.items():
+        if key in rest:
+            return num
+    raise ValueError(f"Unknown minor number: {rest}")
+
+
+def parse_manual(text: str) -> dict[str, tuple[list, list, str, str]]:
+    """Parse markdown manual -> card_id -> (upright_kw, reversed_kw, upright_meaning, reversed_meaning)."""
+    results: dict[str, tuple] = {}
+    lines = text.splitlines()
+    i = 0
+
+    while i < len(lines):
+        line = lines[i].strip()
+
+        major_match = re.match(r"^## (\d+) · (.+?) ", line)
+        minor_match = re.match(r"^### (权杖|圣杯|宝剑|星币) (.+)$", line)
+
+        if major_match or minor_match:
+            if major_match:
+                num = int(major_match.group(1))
+                card_id = f"major_{num:02d}"
+            else:
+                suit_cn = minor_match.group(1)
+                num = parse_minor_number(minor_match.group(2))
+                card_id = f"{SUIT_TO_TYPE[suit_cn]}_{num:02d}"
+
+            upright_raw = ""
+            reversed_raw = ""
+            i += 1
+            while i < len(lines):
+                s = lines[i].strip()
+                if s.startswith("## ") or s.startswith("### ") or s.startswith("# "):
+                    break
+                orient, content = parse_orientation_line(s)
+                if orient == "正位":
+                    upright_raw = content
+                elif orient == "逆位":
+                    reversed_raw = content
+                i += 1
+
+            if upright_raw and reversed_raw:
+                ukw = split_keywords(upright_raw)[:6]
+                rkw = split_keywords(reversed_raw)[:6]
+                results[card_id] = (
+                    ukw,
+                    rkw,
+                    build_meaning("", "正位", upright_raw, card_id).lstrip("正位："),
+                    build_meaning("", "逆位", reversed_raw, card_id).lstrip("逆位："),
+                )
+            continue
+
+        i += 1
+
+    return results
+
+
+def parse_orientation_line(line: str) -> tuple[str | None, str]:
+    m = re.match(r"^-\s*\*\*(正位|逆位)\*\*[：:]\s*(.+)$", line)
+    if m:
+        return m.group(1), m.group(2).strip()
+    return None, ""
+
+
+def attach_name_to_meaning(name_cn: str, meaning: str, orientation: str) -> str:
+    if meaning.startswith(name_cn):
+        return meaning
+    if meaning.startswith(orientation):
+        return f"{name_cn}{meaning}"
+    return f"{name_cn}{orientation}：{meaning}"
+
+
+def load_meanings_from_manual() -> dict[str, tuple]:
+    if not MANUAL.exists():
+        raise FileNotFoundError(f"Missing manual: {MANUAL}")
+    raw = parse_manual(MANUAL.read_text(encoding="utf-8"))
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    id_to_name = {}
+    for items in manifest["cards"].values():
+        for item in items:
+            id_to_name[item["id"]] = item["nameCN"]
+
+    enriched = {}
+    for cid, (ukw, rkw, um, rm) in raw.items():
+        name = id_to_name.get(cid, "")
+        enriched[cid] = (
+            ukw,
+            rkw,
+            attach_name_to_meaning(name, um, "正位") if name else um,
+            attach_name_to_meaning(name, rm, "逆位") if name else rm,
+        )
+    return enriched
 
 
 def main():
+    meanings = load_meanings_from_manual()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     cards = []
+    missing = []
 
     for arcana_type, items in manifest["cards"].items():
         for item in items:
             cid = item["id"]
-            if cid in MEANINGS:
-                ukw, rkw, um, rm = MEANINGS[cid]
-            else:
-                ukw, rkw, um, rm = build_minor_meanings(arcana_type, item["number"])
-
+            if cid not in meanings:
+                missing.append(cid)
+                continue
+            ukw, rkw, um, rm = meanings[cid]
             cards.append({
                 "id": cid,
                 "nameCN": item["nameCN"],
@@ -99,16 +181,20 @@ def main():
                 "type": arcana_type,
                 "number": item["number"],
                 "element": ELEMENTS[arcana_type],
-                "uprightKeywords": ukw[:4],
-                "reversedKeywords": rkw[:3],
+                "uprightKeywords": ukw[:6],
+                "reversedKeywords": rkw[:6],
                 "uprightMeaning": um,
                 "reversedMeaning": rm,
                 "imageFile": f"{cid}.webp",
             })
 
+    if missing:
+        raise SystemExit(f"Manual missing meanings for: {', '.join(missing)}")
+
     cards.sort(key=lambda c: (c["type"] != "major", c["type"], c["number"]))
 
     js = "// Auto-generated by scripts/generate_tarot_data.py — do not edit manually\n"
+    js += f"// Meanings source: scripts/tarot_meanings_manual.md ({len(cards)} cards)\n"
     js += "const CARD_BACK_ID = 'card_back';\n\n"
     js += "const TAROT_CARDS = " + json.dumps(cards, ensure_ascii=False, indent=2) + ";\n\n"
     js += """const TAROT_BY_ID = Object.fromEntries(TAROT_CARDS.map(c => [c.id, c]));
@@ -134,7 +220,7 @@ function getCardImagePath(id, reversed = false) {
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(js, encoding="utf-8")
-    print(f"Generated {len(cards)} cards -> {OUTPUT}")
+    print(f"Generated {len(cards)} cards from manual -> {OUTPUT}")
 
 
 if __name__ == "__main__":
