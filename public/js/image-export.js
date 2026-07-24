@@ -8,7 +8,7 @@ async function saveResultAsImage(containerEl) {
 
   try {
     const canvas = await html2canvas(containerEl, {
-      backgroundColor: '#FFF0F5',
+      backgroundColor: '#F5F0E6',
       scale: 2,
     });
     const link = document.createElement('a');

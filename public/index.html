@@ -6,24 +6,26 @@
   <meta name="description" content="Hello Kitty 塔罗占卜 — 探索命运的奥秘，聆听星辰的指引">
   <title>Hello Kitty 塔罗占卜</title>
   <link rel="preload" href="images/cards/card_back.webp" as="image">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <link rel="stylesheet" href="css/dark-mode.css">
 </head>
 <body>
   <div id="app">
     <!-- P01 欢迎页 -->
     <section id="page-welcome" class="page active" data-page="welcome">
-      <div class="stars-bg" aria-hidden="true"></div>
       <div class="page-content welcome-content">
-        <div class="welcome-visual">
-          <img src="images/cards/card_back.webp" alt="" class="welcome-card-deco" width="160" height="275">
+        <div class="welcome-shell">
+          <p class="welcome-greeting">Good morning ✨</p>
+          <div class="welcome-visual">
+            <img src="images/cards/card_back.webp" alt="" class="welcome-card-deco" width="160" height="275">
+          </div>
+          <h1 class="brand-title">Hello Kitty 塔罗</h1>
+          <p class="brand-subtitle">Your Library · 78 张卡牌</p>
+          <p class="welcome-quote">每一张牌，都是宇宙给你的温柔低语</p>
+          <p class="welcome-ai-status" id="welcome-ai-status"></p>
+          <button class="btn btn-primary btn-breathe" id="btn-start">开始占卜</button>
+          <button class="btn btn-link" id="btn-welcome-ai">连接豆包 AI</button>
         </div>
-        <h1 class="brand-title">Hello Kitty 塔罗占卜</h1>
-        <p class="brand-subtitle">探索命运的奥秘，聆听星辰的指引</p>
-        <p class="welcome-quote">✨ 每一张牌，都是宇宙给你的温柔低语</p>
-        <p class="welcome-ai-status" id="welcome-ai-status"></p>
-        <button class="btn btn-primary btn-breathe" id="btn-start">✨ 开始占卜</button>
-        <button class="btn btn-link" id="btn-welcome-ai">🔗 连接豆包 AI</button>
       </div>
     </section>
 
@@ -31,7 +33,10 @@
     <section id="page-menu" class="page" data-page="menu">
       <header class="page-header">
         <button class="btn-back" data-nav="welcome" aria-label="返回">←</button>
-        <h2 class="page-title">选择占卜方式</h2>
+        <div>
+          <h2 class="page-title">选择占卜方式</h2>
+          <p class="page-desc page-desc-header">Pick your spread</p>
+        </div>
       </header>
       <div class="page-content">
         <button class="menu-card" data-mode="divination">
@@ -237,8 +242,8 @@
   <script src="js/storage.js?v=5"></script>
   <script src="js/audio.js?v=2"></script>
   <script src="js/animations.js?v=2"></script>
-  <script src="js/ai-service.js?v=6"></script>
-  <script src="js/ai-settings.js?v=5"></script>
+  <script src="js/ai-service.js?v=7"></script>
+  <script src="js/ai-settings.js?v=6"></script>
   <script src="js/image-export.js"></script>
   <script src="js/app.js?v=6"></script>
 </body>
