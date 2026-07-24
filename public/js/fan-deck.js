@@ -20,10 +20,14 @@ class FanDeck {
     this._boundTouchEnd = this.onTouchEnd.bind(this);
   }
 
+  get isMobile() {
+    return window.innerWidth < 768;
+  }
+
   get cardW() {
     if (window.innerWidth >= 1024) return 78;
     if (window.innerWidth >= 768) return 72;
-    return 66;
+    return 74;
   }
 
   get cardH() {
@@ -41,7 +45,6 @@ class FanDeck {
       el.innerHTML = `<img src="images/cards/card_back.webp" alt="牌背" draggable="false">`;
       if (this.drawnIndices.has(i)) el.classList.add('drawn');
       el.addEventListener('click', () => {
-        // Mobile uses touchend; prevent double-fire after touch
         if ('ontouchstart' in window) return;
         this.onCardTap(i);
       });
@@ -98,16 +101,23 @@ class FanDeck {
     this.dragStartY = y;
     this.dragAccum = 0;
     getAudioContext();
-    // Do not preventDefault on touchstart — it blocks tap on iOS/Android
     if (e.type === 'mousedown' && e.cancelable) e.preventDefault();
   }
 
-  onTouchEnd() {
+  onTouchEnd(e) {
     const wasDrag = this.didDrag;
-    const index = this.touchCardIndex;
+    let index = this.touchCardIndex;
+
+    if (!wasDrag && e.changedTouches?.length) {
+      const t = e.changedTouches[0];
+      const hit = document.elementFromPoint(t.clientX, t.clientY)?.closest('.fan-card');
+      if (hit) index = parseInt(hit.dataset.index, 10);
+    }
+
     this.isDragging = false;
     this.dragAccum = 0;
     this.touchCardIndex = null;
+
     if (!wasDrag && index != null && !Number.isNaN(index)) {
       this.onCardTap(index);
     }
@@ -117,17 +127,17 @@ class FanDeck {
     if (!this.isDragging || this.disabled) return;
     const y = e.touches ? e.touches[0].clientY : e.clientY;
     const delta = y - this.dragStartY;
-    if (Math.abs(delta) > 4) this.didDrag = true;
+    if (Math.abs(delta) > 6) this.didDrag = true;
     this.dragStartY = y;
     this.dragAccum += delta;
 
-    const threshold = 18;
+    const threshold = this.isMobile ? 14 : 18;
     while (Math.abs(this.dragAccum) >= threshold) {
       const dir = this.dragAccum > 0 ? 1 : -1;
       this.shiftScroll(dir);
       this.dragAccum -= dir * threshold;
     }
-    if (e.cancelable) e.preventDefault();
+    if (this.didDrag && e.cancelable) e.preventDefault();
   }
 
   onEnd() {
@@ -200,13 +210,45 @@ class FanDeck {
     const cw = this.cardW;
     const ch = this.cardH;
 
-    const isMobile = w < 768;
-    const pivotX = isMobile ? w * 0.92 : w + 20;
-    const pivotY = h * 0.5;
-    const radius = isMobile ? Math.min(h * 0.82, w * 0.95) : h * 0.92;
-    const centerAngle = Math.PI;
-    const angleStep = 0.062;
-    const visibleRange = 18;
+    area.classList.toggle('deck-area--mobile', w < 768);
+
+    const geom = w < 768
+      ? this.getMobileGeometry(w, h, cw, ch)
+      : this.getDesktopGeometry(w, h, cw, ch);
+
+    this.applyLayout(geom, cw, ch);
+  }
+
+  /** Mobile: pivot at bottom-center, fan opens upward — stays inside viewport */
+  getMobileGeometry(w, h, cw, ch) {
+    return {
+      pivotX: w * 0.5,
+      pivotY: h * 0.92,
+      radius: Math.min(h * 0.78, w * 0.95),
+      centerAngle: -Math.PI / 2,
+      angleStep: 0.045,
+      visibleRange: 16,
+      frontScale: 1.12,
+      rotOffset: 90,
+    };
+  }
+
+  /** Desktop: pivot off right edge, classic side fan */
+  getDesktopGeometry(w, h, cw, ch) {
+    return {
+      pivotX: w + 20,
+      pivotY: h * 0.5,
+      radius: h * 0.92,
+      centerAngle: Math.PI,
+      angleStep: 0.062,
+      visibleRange: 18,
+      frontScale: 1.1,
+      rotOffset: 90,
+    };
+  }
+
+  applyLayout(geom, cw, ch) {
+    const { pivotX, pivotY, radius, centerAngle, angleStep, visibleRange, frontScale, rotOffset } = geom;
 
     this.cardEls.forEach((el, i) => {
       if (this.drawnIndices.has(i)) {
@@ -219,9 +261,9 @@ class FanDeck {
       const angle = centerAngle + offset * angleStep;
       const x = pivotX + radius * Math.cos(angle) - cw / 2;
       const y = pivotY + radius * Math.sin(angle) - ch / 2;
-      const rot = (angle * 180) / Math.PI + 90;
+      const rot = (angle * 180) / Math.PI + rotOffset;
       const dist = Math.abs(offset);
-      const scale = dist === 0 ? 1.1 : Math.max(0.72, 1 - dist * 0.022);
+      const scale = dist === 0 ? frontScale : Math.max(0.78, 1 - dist * 0.018);
       const zIndex = 200 - dist;
 
       el.style.width = `${cw}px`;
@@ -229,7 +271,7 @@ class FanDeck {
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       el.style.zIndex = zIndex;
-      el.style.opacity = dist > visibleRange ? '0' : String(Math.max(0.5, 1 - dist * 0.045));
+      el.style.opacity = dist > visibleRange ? '0' : String(Math.max(0.55, 1 - dist * 0.035));
       el.style.transform = `rotate(${rot}deg) scale(${scale})`;
       el.classList.toggle('is-front', offset === 0);
       el.style.pointerEvents = dist > visibleRange ? 'none' : 'auto';
