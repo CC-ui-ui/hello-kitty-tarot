@@ -14,8 +14,10 @@ class FanDeck {
     this.dragAccum = 0;
     this.lastSlideSound = 0;
     this.disabled = false;
+    this.touchCardIndex = null;
     this._boundMove = this.onMove.bind(this);
     this._boundEnd = this.onEnd.bind(this);
+    this._boundTouchEnd = this.onTouchEnd.bind(this);
   }
 
   get cardW() {
@@ -38,7 +40,11 @@ class FanDeck {
       el.dataset.index = i;
       el.innerHTML = `<img src="images/cards/card_back.webp" alt="牌背" draggable="false">`;
       if (this.drawnIndices.has(i)) el.classList.add('drawn');
-      el.addEventListener('click', () => this.onCardTap(i));
+      el.addEventListener('click', () => {
+        // Mobile uses touchend; prevent double-fire after touch
+        if ('ontouchstart' in window) return;
+        this.onCardTap(i);
+      });
       this.container.appendChild(el);
       this.cardEls.push(el);
     }
@@ -52,15 +58,22 @@ class FanDeck {
   }
 
   bindEvents() {
-    this.container.addEventListener('mousedown', e => this.onStart(e.clientY, e));
+    this.container.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      this.onStart(e.clientY, e);
+    });
     this.container.addEventListener('touchstart', e => {
+      if (!e.touches.length) return;
+      const card = e.target.closest('.fan-card');
+      this.touchCardIndex = card ? parseInt(card.dataset.index, 10) : null;
       this.onStart(e.touches[0].clientY, e);
-    }, { passive: false });
+    }, { passive: true });
 
     window.addEventListener('mousemove', this._boundMove);
     window.addEventListener('mouseup', this._boundEnd);
     window.addEventListener('touchmove', this._boundMove, { passive: false });
-    window.addEventListener('touchend', this._boundEnd);
+    window.addEventListener('touchend', this._boundTouchEnd);
+    window.addEventListener('touchcancel', this._boundEnd);
 
     this.container.addEventListener('wheel', e => {
       if (this.disabled) return;
@@ -74,7 +87,8 @@ class FanDeck {
     window.removeEventListener('mousemove', this._boundMove);
     window.removeEventListener('mouseup', this._boundEnd);
     window.removeEventListener('touchmove', this._boundMove);
-    window.removeEventListener('touchend', this._boundEnd);
+    window.removeEventListener('touchend', this._boundTouchEnd);
+    window.removeEventListener('touchcancel', this._boundEnd);
   }
 
   onStart(y, e) {
@@ -84,7 +98,19 @@ class FanDeck {
     this.dragStartY = y;
     this.dragAccum = 0;
     getAudioContext();
-    if (e.cancelable) e.preventDefault();
+    // Do not preventDefault on touchstart — it blocks tap on iOS/Android
+    if (e.type === 'mousedown' && e.cancelable) e.preventDefault();
+  }
+
+  onTouchEnd() {
+    const wasDrag = this.didDrag;
+    const index = this.touchCardIndex;
+    this.isDragging = false;
+    this.dragAccum = 0;
+    this.touchCardIndex = null;
+    if (!wasDrag && index != null && !Number.isNaN(index)) {
+      this.onCardTap(index);
+    }
   }
 
   onMove(e) {
@@ -174,9 +200,10 @@ class FanDeck {
     const cw = this.cardW;
     const ch = this.cardH;
 
-    const pivotX = w + 20;
+    const isMobile = w < 768;
+    const pivotX = isMobile ? w * 0.92 : w + 20;
     const pivotY = h * 0.5;
-    const radius = h * 0.92;
+    const radius = isMobile ? Math.min(h * 0.82, w * 0.95) : h * 0.92;
     const centerAngle = Math.PI;
     const angleStep = 0.062;
     const visibleRange = 18;

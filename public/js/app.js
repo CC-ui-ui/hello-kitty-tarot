@@ -266,6 +266,7 @@ const App = {
       if (!this._fanResizeBound) {
         this._fanResizeBound = () => this.state.fanDeck?.layout();
         window.addEventListener('resize', this._fanResizeBound);
+        window.addEventListener('orientationchange', this._fanResizeBound);
       }
     } else {
       this.state.fanDeck.drawnIndices = drawnIndices;
